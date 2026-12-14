@@ -90,15 +90,20 @@ cycles=$(run modelctl preview /work/gpu/cube.blend \
         --units m \
     --timeout 180)
 printf '%s\n' "$cycles" > "$root/cycles.json"
-python3 - "$root/cycles.json" << 'PY'
+python3 - "$root/cycles.json" "$work" << 'PY'
 import json
 import pathlib
 import sys
 
 payload = json.loads(open(sys.argv[1], encoding="utf-8").read())
+work = pathlib.Path(sys.argv[2])
 if not payload["ok"] or not str(payload["device"]).startswith("HIP"):
     raise SystemExit(json.dumps(payload, indent=2))
-png = pathlib.Path(payload["files"][0])
+png = payload["files"][0]
+if png.startswith("/work/"):
+    png = work / png.removeprefix("/work/")
+else:
+    png = pathlib.Path(png)
 if png.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
     raise SystemExit("cycles preview is not a png")
 print("cycles hip ok", payload["render_seconds"])
@@ -114,15 +119,20 @@ eevee=$(run modelctl preview /work/gpu/cube.blend \
         --no-gpu-fallback \
     --timeout 180)
 printf '%s\n' "$eevee" > "$root/eevee.json"
-python3 - "$root/eevee.json" << 'PY'
+python3 - "$root/eevee.json" "$work" << 'PY'
 import json
 import pathlib
 import sys
 
 payload = json.loads(open(sys.argv[1], encoding="utf-8").read())
+work = pathlib.Path(sys.argv[2])
 if not payload["ok"] or payload["engine"] != "BLENDER_EEVEE":
     raise SystemExit(json.dumps(payload, indent=2))
-png = pathlib.Path(payload["files"][0])
+png = payload["files"][0]
+if png.startswith("/work/"):
+    png = work / png.removeprefix("/work/")
+else:
+    png = pathlib.Path(png)
 if png.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
     raise SystemExit("eevee preview is not a png")
 print("eevee ok", payload["render_seconds"])

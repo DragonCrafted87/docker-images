@@ -1051,6 +1051,8 @@ def emit(payload: dict, as_json: bool, code: int) -> int:
             print(path)
         if payload.get("sheet"):
             print(payload["sheet"])
+        if payload.get("file"):
+            print(json.dumps({"ok": True, "file": payload["file"]}))
         if "versions" in payload:
             print(json.dumps(payload["versions"]))
         return code
