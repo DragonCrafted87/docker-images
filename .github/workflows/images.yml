@@ -15,6 +15,7 @@ on:
     - host-status-v*
     - hermes-v*
     - etsy-oauth-broker-v*
+    - modeling-workbench-v*
 
 jobs:
   test:
@@ -48,6 +49,24 @@ jobs:
       run: bash hermes/prove.sh
     - name: Etsy OAuth broker tests
       run: python3 -m unittest discover -s etsy-oauth-broker -v
+    - name: Modeling workbench tests
+      run: python3 -m unittest discover -s modeling-workbench -v
+    - name: Modeling workbench prove
+      run: |
+        changed=false
+        if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+        git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
+        if git diff --name-only FETCH_HEAD HEAD | grep -q '^modeling-workbench/'; then
+        changed=true
+        fi
+        fi
+        if [ "$changed" != true ]; then
+        echo "modeling-workbench prove skipped"
+        exit 0
+        fi
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost || true
+        df -h
+        bash modeling-workbench/prove.sh
 
   build:
     needs: test
@@ -277,3 +296,70 @@ jobs:
           cwd://${{ steps.host-status-meta.outputs.bake-file }}
           cwd://${{ steps.hermes-meta.outputs.bake-file }}
           cwd://${{ steps.etsy-meta.outputs.bake-file }}
+
+  modeling-workbench:
+    needs: test
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/modeling-workbench-v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Free disk
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost || true
+        df -h
+    - name: Image name
+      id: image
+      run: |
+        owner="${GITHUB_REPOSITORY_OWNER,,}"
+        echo "name=ghcr.io/${owner}/modeling-workbench" >> "$GITHUB_OUTPUT"
+    - name: Publish flag
+      id: push
+      run: |
+        publish=false
+        ref="$GITHUB_REF"
+        if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ "$ref" = "refs/heads/main" ]; then
+        publish=true
+        fi
+        tag="refs/tags/modeling-workbench-v"
+        if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ "${ref#"$tag"}" != "$ref" ]; then
+        publish=true
+        fi
+        echo "modeling=$publish" >> "$GITHUB_OUTPUT"
+    - name: Modeling workbench meta
+      id: modeling-meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ steps.image.outputs.name }}
+        bake-target: modeling-workbench-meta
+        flavor: |
+          latest=false
+        tags: |
+          type=edge,branch=main
+          type=match,pattern=modeling-workbench-v(.*),group=1
+          type=sha
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    - name: Login to GHCR
+      if: github.event_name != 'pull_request'
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.repository_owner }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - name: Build
+      uses: docker/bake-action@v6
+      env:
+        PUSH_MODELING_WORKBENCH: ${{ steps.push.outputs.modeling }}
+      with:
+        source: .
+        targets: modeling-workbench
+        files: |
+          ./docker-bake.hcl
+          cwd://${{ steps.modeling-meta.outputs.bake-file }}

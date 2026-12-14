@@ -56,6 +56,12 @@ A push to `main` publishes `edge`.
 
 A tag `etsy-oauth-broker-v1.0.0` publishes the image as `1.0.0`. Pushes to `main` publish `edge`.
 
+## modeling-workbench
+
+`modeling-workbench/` builds `ghcr.io/dragoncrafted87/modeling-workbench` from `rocm/dev-ubuntu-24.04:7.2.4`. It is an amd64 Blender and build123d workbench. Agents use `modelctl` and MCP over `docker exec -i`.
+
+A tag `modeling-workbench-v1.0.0` publishes the image as `1.0.0`. Pushes to `main` publish `edge`.
+
 ## host-status
 
 `host-status/` builds `ghcr.io/dragoncrafted87/alpine-host-status` from Alpine 3.24. It publishes CPU, memory, temperature, and default-route rates to MQTT.

@@ -34,8 +34,12 @@ variable "PUSH_ETSY" {
   default = "false"
 }
 
+variable "PUSH_MODELING_WORKBENCH" {
+  default = "false"
+}
+
 group "default" {
-  targets = ["base", "minecraft", "foundry", "backup", "ambient-weather-mqtt", "speedtest-mqtt", "host-status", "hermes", "etsy-oauth-broker"]
+  targets = ["base", "minecraft", "foundry", "backup", "ambient-weather-mqtt", "speedtest-mqtt", "host-status", "hermes", "etsy-oauth-broker", "modeling-workbench"]
 }
 
 target "base-meta" {}
@@ -55,6 +59,8 @@ target "host-status-meta" {}
 target "hermes-meta" {}
 
 target "etsy-oauth-broker-meta" {}
+
+target "modeling-workbench-meta" {}
 
 target "base" {
   inherits = ["base-meta"]
@@ -135,4 +141,11 @@ target "etsy-oauth-broker" {
   context = "etsy-oauth-broker"
   platforms = ["linux/amd64", "linux/arm64"]
   output = PUSH_ETSY == "true" ? ["type=registry"] : ["type=cacheonly"]
+}
+
+target "modeling-workbench" {
+  inherits = ["modeling-workbench-meta"]
+  context = "modeling-workbench"
+  platforms = ["linux/amd64"]
+  output = PUSH_MODELING_WORKBENCH == "true" ? ["type=registry"] : ["type=cacheonly"]
 }

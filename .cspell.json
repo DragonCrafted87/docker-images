@@ -20,7 +20,8 @@
         "hte"
     ],
     "ignorePaths": [
-        "**/*.dict"
+        "**/*.dict",
+        "modeling-workbench/locks/**"
     ],
     "language": "en",
     "minWordLength": 3,
